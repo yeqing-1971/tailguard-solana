@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TailGuard — Solana Execution, CLMM LP Backtester & RWA Risk Engine</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo-dot"></span>
+        <div>
+          <h1>TailGuard</h1>
+          <p class="subtitle">Solana Long-Tail Execution, CLMM LP Backtester &amp; RWA Risk Engine</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span id="modeBadge" class="pill pill-muted">Mode: loading...</span>
+        <button id="connectWalletBtn" class="btn btn-ghost" type="button">Connect Solana Wallet</button>
+        <a
+          class="cg-attrib"
+          href="https://www.coingecko.com/en/api"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Data powered by <strong>CoinGecko API</strong>
+        </a>
+      </div>
+    </header>
+
+    <div class="disclaimer-bar">
+      <strong>Model Transparency:</strong> Raw market, pool, OHLCV, and RWA fields come from CoinGecko API and live Solana Mainnet JSON-RPC.
+      All risk scores, slippage curves, TWAP schedules, RWA basis alerts, and CLMM LP backtests are <strong>computed locally by TailGuard</strong> (not CoinGecko fields). Paper simulation only — not financial advice.
+    </div>
+
+    <main class="layout">
+      <!-- Left Sidebar: Live Solana Pool Radar -->
+      <aside class="panel sidebar">
+        <div class="panel-head">
+          <h2>Solana Long-Tail Radar</h2>
+          <button id="refreshPoolsBtn" class="btn btn-sm" type="button">Refresh</button>
+        </div>
+
+        <form id="mintForm" class="mint-form">
+          <label for="mintInput">Inspect Any Solana Mint Address</label>
+          <div class="input-row">
+            <input
+              id="mintInput"
+              type="text"
+              placeholder="Paste Solana base58 mint..."
+              value="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+              required
+            />
+            <button class="btn btn-primary" type="submit">Audit</button>
+          </div>
+          <div class="presets">
+            <button type="button" class="chip" data-mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</button>
+            <button type="button" class="chip" data-mint="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</button>
+            <button type="button" class="chip" data-mint="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">WIF</button>
+            <button type="button" class="chip" data-mint="rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof">RENDER</button>
+          </div>
+        </form>
+
+        <div class="radar-list-head">
+          <span>Trending Solana Pools</span>
+          <span class="muted">Liq / 24h Vol</span>
+        </div>
+        <div id="poolRadarList" class="radar-list">
+          <div class="empty">Loading live Solana pools...</div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <section class="workspace">
+        <!-- Token Header + Controls -->
+        <div class="panel controls-panel">
+          <div class="token-headline">
+            <div>
+              <h2 id="tokenTitle">Select or audit a Solana token</h2>
+              <p id="tokenMeta" class="mono muted">Waiting for analysis...</p>
+            </div>
+            <div class="score-box" id="scoreBox">
+              <span class="score-label">TailGuard Risk Score</span>
+              <span id="scoreValue" class="score-num">--</span>
+              <span id="scoreTier" class="score-tier muted">--</span>
+            </div>
+          </div>
+
+          <div class="sim-controls">
+            <label>
+              Order / LP Size (USD)
+              <input id="tradeSizeInput" type="number" min="100" step="500" value="10000" />
+            </label>
+            <label>
+              CLMM Lower (%)
+              <input id="lowerPctInput" type="number" max="-2" min="-90" step="1" value="-20" />
+            </label>
+            <label>
+              CLMM Upper (%)
+              <input id="upperPctInput" type="number" min="2" max="300" step="1" value="25" />
+            </label>
+            <label>
+              Pool Fee (bps)
+              <input id="feeBpsInput" type="number" min="1" max="500" step="5" value="25" />
+            </label>
+            <label>
+              Max Slippage (bps)
+              <input id="maxSlippageInput" type="number" min="10" max="1000" step="10" value="100" />
+            </label>
+            <button id="rerunBtn" class="btn btn-primary" type="button">Run Models</button>
+          </div>
+        </div>
+
+        <!-- Row 1: Solana RPC Audit + Execution Slippage & TWAP -->
+        <div class="grid-2">
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Solana RPC + CoinGecko Security Audit</h3>
+              <span class="tag">Live Onchain Verification</span>
+            </div>
+            <div id="rpcAuditBox" class="kv-grid">
+              <div class="empty">Run an audit to inspect Solana chain state.</div>
+            </div>
+            <div id="riskFlagsBox" class="flags-list"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Execution Impact &amp; TWAP Slicer</h3>
+              <span class="tag tag-model">TailGuard Model</span>
+            </div>
+            <div id="executionBox" class="kv-grid">
+              <div class="empty">Simulated CPMM vs CLMM execution impact appears here.</div>
+            </div>
+            <div id="impactCurveBox" class="impact-table-wrap"></div>
+          </article>
+        </div>
+
+        <!-- Row 2: Real-OHLCV CLMM LP Backtester -->
+        <article class="panel">
+          <div class="panel-head">
+            <h3>CLMM LP Range Backtester (Real CoinGecko Pool OHLCV)</h3>
+            <span class="tag tag-model">LP Equity vs HODL</span>
+          </div>
+          <div id="lpSummaryBox" class="metrics-strip"></div>
+          <div class="chart-wrap">
+            <canvas id="lpChart" width="960" height="270"></canvas>
+          </div>
+          <div class="chart-legend">
+            <span><i class="swatch swatch-lp"></i> CLMM LP Total Equity (Principal + Fees)</span>
+            <span><i class="swatch swatch-hodl"></i> Pure HODL Baseline</span>
+            <span><i class="swatch swatch-price"></i> Spot Price (Right Axis)</span>
+          </div>
+        </article>
+
+        <!-- Row 3: RWA Parity Spread Monitor + Paper Decision Ledger -->
+        <div class="grid-2">
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Tokenized Asset (RWA / xStocks) Parity Monitor</h3>
+              <span class="tag tag-model">Depeg &amp; Basis Spread</span>
+            </div>
+            <form id="rwaForm" class="rwa-form">
+              <div class="rwa-grid">
+                <label>
+                  Asset Label
+                  <input id="rwaLabel" type="text" value="Tokenized Gold / PAXG-SOL" />
+                </label>
+                <label>
+                  Ref CoinGecko ID (optional)
+                  <input id="rwaCoinId" type="text" value="pax-gold" placeholder="e.g. pax-gold, bitcoin" />
+                </label>
+                <label>
+                  Solana DEX Price ($)
+                  <input id="rwaDexPrice" type="number" step="0.01" value="3785.00" required />
+                </label>
+                <label>
+                  Manual Ref Price ($ — 0 = fetch CG)
+                  <input id="rwaRefPrice" type="number" step="0.01" value="0" />
+                </label>
+              </div>
+              <button class="btn btn-primary" type="submit">Check Parity Spread</button>
+            </form>
+            <div id="rwaResultBox" class="rwa-result muted">
+              Enter a Solana tokenized stock/commodity DEX price to compare basis spread vs CoinGecko reference price.
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Paper-Trade &amp; LP Decision Ledger</h3>
+              <div class="btn-group">
+                <button id="logBuyBtn" class="btn btn-sm btn-buy" type="button">Log Paper Buy</button>
+                <button id="logLpBtn" class="btn btn-sm btn-lp" type="button">Log Paper LP</button>
+                <button id="logAvoidBtn" class="btn btn-sm btn-avoid" type="button">Log Avoid</button>
+              </div>
+            </div>
+            <div id="ledgerList" class="ledger-list">
+              <div class="empty">No logged paper decisions yet.</div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Row 4: Data Provenance X-Ray Log -->
+        <article class="panel">
+          <div class="panel-head">
+            <h3>Data Provenance X-Ray Log (Auditable API &amp; RPC Trace)</h3>
+            <span class="muted mono" id="traceCount">0 calls</span>
+          </div>
+          <div id="traceList" class="trace-list mono"></div>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
