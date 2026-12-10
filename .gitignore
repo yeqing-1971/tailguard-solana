@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+!env.example
+node_modules/
+data/paper-ledger.json
+.DS_Store
+*.log

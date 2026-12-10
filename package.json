@@ -1,0 +1,14 @@
+{
+  "name": "tailguard-solana-risk-engine",
+  "version": "1.0.0",
+  "description": "Solana Long-Tail LP Backtester, Execution Slippage Simulator & RWA Parity Risk Engine powered by CoinGecko API + live Solana RPC",
+  "type": "module",
+  "scripts": {
+    "start": "node --use-env-proxy src/server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}
